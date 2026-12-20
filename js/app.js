@@ -302,8 +302,9 @@ const recapHtml = u =>
   block('Vocabulaire', vocabGrid(u.vocab)) +
   block('Phrases', `<div class="phrases">${u.phrases.map(phraseRow).join('')}</div>`, 'b-list');
 
-function mountCheck(el, [jp, opts, fr]) {
-  if (!el) return null;
+function mountCheck(el, check) {
+  if (!el || !check) return null;
+  const [jp, opts, fr] = check;
   const answer = opts[0];
   let done = false;
   const pills = $$('.pill', el);
