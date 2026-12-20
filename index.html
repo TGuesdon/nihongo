@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>日本語</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='34' fill='%23b8432f'/></svg>">
+  <link rel="stylesheet" href="css/style.css?v=14">
+</head>
+<body>
+  <div id="app"></div>
+
+  <dialog id="settings">
+    <form method="dialog" class="settings">
+      <label>
+        <span>Clé API Gemini</span>
+        <input type="password" name="key" autocomplete="off" spellcheck="false">
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="hint">Obtenir une clé</a>
+      </label>
+      <label>
+        <span>Modèle</span>
+        <select name="model"></select>
+      </label>
+      <label>
+        <span>Voix</span>
+        <select name="voice"></select>
+      </label>
+      <label>
+        <span>Vitesse <output name="rateOut"></output></span>
+        <input type="range" name="rate" min="0.5" max="1.2" step="0.05">
+      </label>
+      <label class="check">
+        <input type="checkbox" name="autoplay">
+        <span>Lire automatiquement</span>
+      </label>
+      <button class="btn primary" value="close">OK</button>
+    </form>
+  </dialog>
+
+  <script src="js/data.js?v=14"></script>
+  <script src="js/readings.js?v=14"></script>
+  <script src="js/app.js?v=14"></script>
+</body>
+</html>
