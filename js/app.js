@@ -534,8 +534,10 @@ function qFill([jp, opts, fr]) {
   };
 }
 
-function qTiles(jp, fr) {
-  return { type: 'tiles', chunks: jp.split(/ +/).filter(Boolean), fr, after: { html: rb(jp), say: jp, fr } };
+// traps : blocs en trop (mauvaise particule, mauvaise forme…) qu'il ne faut pas placer
+function qTiles(jp, fr, traps = []) {
+  const chunks = jp.split(/ +/).filter(Boolean);
+  return { type: 'tiles', chunks, traps: traps.filter(t => !chunks.includes(t)), fr, after: { html: rb(jp), say: jp, fr } };
 }
 
 function buildLessonRun(u) {
@@ -552,11 +554,14 @@ function buildLessonRun(u) {
   const listen = pool.length >= 4
     ? heard.map(([jp, fr], k) => (k % 2 ? qListenJp(jp, fr, pool) : qListen(jp, fr, pool)))
     : [];
-  const tiles = shuffle(tilable).slice(0, 2).map(([jp, fr]) => qTiles(jp, fr));
+  // Une phrase à remettre dans l'ordre telle quelle, puis une avec des blocs pièges si elle en a
+  const [simple, tricky] = shuffle(tilable).sort((a, b) => !!b[2] - !!a[2]).slice(0, 2).reverse();
+  const tiles = [simple && qTiles(simple[0], simple[1]), tricky && qTiles(...tricky)].filter(Boolean);
   const fill = shuffle(u.fill || []).slice(0, 3).map(qFill);
 
   // Alterner les types pour éviter les séries
-  const groups = [listen, reading, fill, tiles].map(shuffle).filter(g => g.length);
+  // (pop prend le dernier : les tuiles sont inversées pour garder la simple avant celle à pièges)
+  const groups = [...[listen, reading, fill].map(shuffle), tiles.reverse()].filter(g => g.length);
   const out = [];
   while (groups.some(g => g.length)) {
     for (const g of shuffle(groups)) if (g.length) out.push(g.pop());
@@ -734,26 +739,42 @@ function validOrders(chunks) {
 }
 
 function mountTiles(q, el, done) {
-  let order = shuffle(q.chunks.map((c, j) => j));
-  for (let t = 0; t < 6 && order.every((v, k) => q.chunks[v] === q.chunks[k]); t++) order = shuffle(order);
+  const traps = q.traps || [];
+  const all = [...q.chunks, ...traps]; // indices >= q.chunks.length : blocs pièges
+  let order = shuffle(all.map((c, j) => j));
+  for (let t = 0; t < 6 && order.every((v, k) => all[v] === all[k]); t++) order = shuffle(order);
   el.innerHTML = `
     <p class="cue">${esc(q.fr)}</p>
     <div class="tile-line"></div>
-    <div class="tile-bank">${order.map(j => `<button class="tile jp" data-j="${j}">${rb(q.chunks[j])}</button>`).join('')}</div>`;
+    <div class="tile-bank">${order.map(j => `<button class="tile jp" data-j="${j}">${rb(all[j])}</button>`).join('')}</div>
+    ${traps.length ? `<p class="tile-hint">${traps.length > 1 ? `${traps.length} blocs ne servent pas` : 'Un bloc ne sert pas'}</p>
+    <div class="tile-actions"><button class="btn primary check-tiles" disabled>Vérifier</button></div>` : ''}`;
   const line = $('.tile-line', el);
+  const checkBtn = $('.check-tiles', el);
   const placed = [];
   let finished = false;
   const check = () => {
-    if (placed.length !== q.chunks.length) return;
     finished = true;
-    const answer = placed.map(j => q.chunks[j]);
-    const ok = validOrders(q.chunks).some(o => o.every((c, k) => c === answer[k]));
+    const answer = placed.map(j => all[j]);
+    const ok = placed.length === q.chunks.length &&
+      validOrders(q.chunks).some(o => o.every((c, k) => c === answer[k]));
     // Ordre différent mais valide : on montre et on lit la phrase de l'utilisateur
     if (ok) q.after = { ...q.after, html: rb(answer.join(' ')), say: answer.join(' ') };
     line.classList.add(ok ? 'ok' : 'ko');
-    $('.tile-bank', el).hidden = true;
+    // Montrer les pièges tombés dedans, et ceux évités
+    $$('.tile', line).forEach((t, k) => placed[k] >= q.chunks.length && t.classList.add('trap'));
+    $$('.tile-bank .tile', el).forEach(b => { if (+b.dataset.j < q.chunks.length || b.classList.contains('used')) b.remove(); else b.classList.add('trap', 'avoided'); b.disabled = true; });
+    $('.tile-bank', el).hidden = !traps.length;
+    $('.tile-hint', el)?.remove();
+    $('.tile-actions', el)?.remove();
     done(ok);
   };
+  const changed = () => {
+    if (checkBtn) checkBtn.disabled = !placed.length;
+    // Sans piège : on valide dès que tous les blocs sont placés
+    else if (placed.length === q.chunks.length) check();
+  };
+  if (checkBtn) checkBtn.onclick = () => !finished && placed.length && check();
   $$('.tile-bank .tile', el).forEach(b => (b.onclick = () => {
     if (finished || b.classList.contains('used')) return;
     b.classList.add('used');
@@ -767,12 +788,14 @@ function mountTiles(q, el, done) {
       placed.splice(placed.indexOf(j), 1);
       t.remove();
       b.classList.remove('used');
+      changed();
     };
     line.appendChild(t);
-    check();
+    changed();
   }));
   keyHandler = e => {
     if (finished) return;
+    if (e.key === 'Enter' && checkBtn && placed.length) { e.preventDefault(); check(); return; }
     if (e.key === 'Backspace' && placed.length) line.lastElementChild.click();
     const n = +e.key;
     if (n >= 1) { const b = $$('.tile-bank .tile:not(.used)', el)[n - 1]; if (b) b.click(); }
