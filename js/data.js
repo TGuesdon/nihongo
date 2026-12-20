@@ -536,6 +536,183 @@ const UNITS = [
 
   /* =================================================================== */
   {
+    id: 'particules',
+    kind: 'grammar',
+    title: 'Les particules de base',
+    jp: '{助詞|じょし}',
+    steps: [
+      {
+        title: 'Le principe',
+        text: 'Une particule se place <b>après</b> le mot dont elle indique le rôle : thème, sujet, objet, lieu… C’est elle, et non l’ordre des mots, qui dit qui fait quoi. Le verbe, lui, reste toujours à la fin.',
+        pattern: '{私|わたし}<b>は</b> {友達|ともだち}<b>と</b> {公園|こうえん}<b>で</b> {本|ほん}<b>を</b> {読|よ}みます。',
+        examples: [
+          ['{私|わたし}は{友達|ともだち}と{公園|こうえん}で{本|ほん}を{読|よ}みます。', 'Je lis un livre au parc avec un ami.'],
+          ['{公園|こうえん}で{友達|ともだち}と{本|ほん}を{読|よ}みます。', 'Même sens : seul l’ordre des blocs a changé.'],
+        ],
+        note: 'Trois particules se lisent autrement qu’elles s’écrivent : は se dit « wa », を se dit « o », へ se dit « e ».',
+      },
+      {
+        title: 'は : le thème',
+        text: '<b>は</b> (« wa ») pose le thème : « quant à… ». Il annonce de quoi on parle, puis la suite de la phrase en dit quelque chose. Il marque souvent ce qui est déjà connu.',
+        pattern: 'A <b>は</b> B です。',
+        examples: [
+          ['{私|わたし}は{学生|がくせい}です。', 'Je suis étudiant.'],
+          ['{今日|きょう}は{暇|ひま}です。', 'Aujourd’hui, je suis libre.'],
+          ['この{本|ほん}は{面白|おもしろ}いです。', 'Ce livre est intéressant.'],
+        ],
+        note: 'Le thème n’est pas forcément le sujet : {今日|きょう}は = « pour ce qui est d’aujourd’hui ».',
+        words: [['{今日|きょう}', 'aujourd’hui'], ['{暇|ひま}', 'libre, disponible'], ['この', 'ce…-ci']],
+        check: ['{田中|たなか}さん＿{先生|せんせい}です。', ['は', 'を', 'で', 'の'], 'M. Tanaka est professeur.'],
+      },
+      {
+        title: 'が : le sujet',
+        text: '<b>が</b> désigne le sujet, souvent une information nouvelle. On le trouve surtout avec <b>あります / います</b>, avec <b>{好|す}き</b> et <b>{分|わ}かります</b>, et après un mot interrogatif.',
+        pattern: ['A <b>が</b> あります / います。', 'A <b>が</b> {好|す}きです。'],
+        examples: [
+          ['{猫|ねこ}がいます。', 'Il y a un chat.'],
+          ['{私|わたし}は{寿司|すし}が{好|す}きです。', 'J’aime les sushis.'],
+          ['{誰|だれ}が{来|き}ましたか。', 'Qui est venu ?'],
+        ],
+        words: [['{誰|だれ}', 'qui'], ['{猫|ねこ}', 'chat'], ['{犬|いぬ}', 'chien']],
+        check: ['{庭|にわ}に{犬|いぬ}＿います。', ['が', 'を', 'で', 'と'], 'Il y a un chien dans le jardin.'],
+      },
+      {
+        title: 'は ou が ?',
+        text: 'Avec は, l’accent tombe sur ce qui <b>suit</b> ; avec が, sur ce qui <b>précède</b>. Un mot interrogatif (誰, 何…) ne prend jamais は : il prend が, et la réponse aussi.',
+        table: {
+          head: ['phrase', 'répond à'],
+          rows: [
+            ['{田中|たなか}さん<b>は</b>{先生|せんせい}です。', 'Que fait M. Tanaka ?'],
+            ['{田中|たなか}さん<b>が</b>{先生|せんせい}です。', 'Qui est le professeur ?'],
+          ],
+        },
+        examples: [
+          ['{誰|だれ}が{先生|せんせい}ですか。', 'Qui est le professeur ?'],
+          ['{田中|たなか}さんが{先生|せんせい}です。', 'C’est M. Tanaka, le professeur.'],
+        ],
+        note: 'Dans le doute, retiens : thème connu → は ; existence, goûts, mot interrogatif → が.',
+        check: ['{誰|だれ}＿{日本人|にほんじん}ですか。', ['が', 'は', 'を', 'の'], 'Qui est japonais ?'],
+      },
+      {
+        title: 'を : l’objet',
+        text: '<b>を</b> (« o ») marque ce sur quoi porte l’action : ce qu’on mange, lit, regarde, achète…',
+        pattern: 'A <b>を</b> + verbe。',
+        examples: [
+          ['{水|みず}を{飲|の}みます。', 'Je bois de l’eau.'],
+          ['{映画|えいが}を{見|み}ました。', 'J’ai regardé un film.'],
+          ['{何|なに}を{買|か}いますか。', 'Qu’est-ce que tu achètes ?'],
+        ],
+        note: 'を ne sert qu’à ça : on ne le trouve jamais ailleurs dans une phrase.',
+        check: ['{手紙|てがみ}＿{書|か}きます。', ['を', 'が', 'に', 'で'], 'J’écris une lettre.'],
+      },
+      {
+        title: 'に : le point précis',
+        text: '<b>に</b> pointe vers une cible : un moment précis, une destination, l’endroit où quelque chose <b>se trouve</b>, la personne à qui l’on donne ou parle.',
+        table: {
+          rows: [
+            ['heure, jour', '{七時|しちじ}<b>に</b>{起|お}きます', 'je me lève à 7 h'],
+            ['destination', '{東京|とうきょう}<b>に</b>{行|い}きます', 'je vais à Tokyo'],
+            ['lieu d’existence', '{部屋|へや}<b>に</b>{猫|ねこ}がいます', 'il y a un chat dans la chambre'],
+            ['destinataire', '{母|はは}<b>に</b>{電話|でんわ}します', 'j’appelle ma mère'],
+          ],
+        },
+        examples: [
+          ['{月曜日|げつようび}に{会社|かいしゃ}に{行|い}きます。', 'Lundi, je vais au bureau.'],
+          ['{机|つくえ}の{上|うえ}に{本|ほん}があります。', 'Il y a un livre sur le bureau.'],
+        ],
+        note: 'Pas de に avec les moments relatifs : {今日|きょう}, {明日|あした}, {毎朝|まいあさ}… s’emploient seuls.',
+        words: [['{東京|とうきょう}', 'Tokyo'], ['{月曜日|げつようび}', 'lundi'], ['{電話|でんわ}します', 'téléphoner']],
+        check: ['{九時|くじ}＿{会社|かいしゃ}に{行|い}きます。', ['に', 'で', 'を', 'は'], 'Je vais au bureau à 9 h.'],
+      },
+      {
+        title: 'で : où l’on agit, avec quoi',
+        text: '<b>で</b> marque le lieu où se <b>déroule une action</b>, et le moyen utilisé : transport, outil, langue.',
+        examples: [
+          ['{図書館|としょかん}で{勉強|べんきょう}します。', 'J’étudie à la bibliothèque.'],
+          ['{電車|でんしゃ}で{来|き}ました。', 'Je suis venu en train.'],
+          ['{日本語|にほんご}で{話|はな}しましょう。', 'Parlons en japonais.'],
+        ],
+        words: [['{図書館|としょかん}', 'bibliothèque'], ['{勉強|べんきょう}します', 'étudier'], ['{箸|はし}', 'baguettes']],
+        check: ['{箸|はし}＿{食|た}べます。', ['で', 'に', 'を', 'と'], 'Je mange avec des baguettes.'],
+      },
+      {
+        title: 'に ou で ?',
+        text: 'Pour un lieu : <b>に</b> si on y <b>est</b> (います, あります, {住|す}んでいます) ou si on y <b>va</b> ; <b>で</b> si on y <b>fait</b> quelque chose.',
+        table: {
+          head: ['に : être, aller', 'で : agir'],
+          rows: [
+            ['{家|いえ}<b>に</b>います', '{家|いえ}<b>で</b>{食|た}べます'],
+            ['{駅|えき}<b>に</b>{行|い}きます', '{駅|えき}<b>で</b>{待|ま}ちます'],
+          ],
+        },
+        examples: [
+          ['{今|いま}、{家|いえ}にいます。', 'Je suis à la maison en ce moment.'],
+          ['{家|いえ}で{映画|えいが}を{見|み}ます。', 'Je regarde un film à la maison.'],
+        ],
+        words: [['{待|ま}ちます', 'attendre']],
+        check: ['{公園|こうえん}＿{走|はし}ります。', ['で', 'に', 'を', 'が'], 'Je cours au parc.'],
+      },
+      {
+        title: 'の : de',
+        text: '<b>の</b> relie deux noms : « le B de A ». Il marque la possession, l’appartenance ou précise de quel genre de B il s’agit. Attention, l’ordre est inversé par rapport au français.',
+        pattern: 'A <b>の</b> B　→　le B de A',
+        examples: [
+          ['{私|わたし}の{傘|かさ}です。', 'C’est mon parapluie.'],
+          ['{日本語|にほんご}の{先生|せんせい}', 'le professeur de japonais'],
+          ['{東京|とうきょう}の{大学|だいがく}', 'une université de Tokyo'],
+          ['これは{誰|だれ}の{本|ほん}ですか。', 'À qui est ce livre ?'],
+        ],
+        note: '{私|わたし}の = mon, ma, à moi. {友達|ともだち}の{友達|ともだち} = l’ami d’un ami.',
+        words: [['{大学|だいがく}', 'université'], ['{傘|かさ}', 'parapluie']],
+        check: ['これは{母|はは}＿{車|くるま}です。', ['の', 'と', 'が', 'に'], 'C’est la voiture de ma mère.'],
+      },
+      {
+        title: 'と : et, avec',
+        text: '<b>と</b> a deux emplois : entre deux noms, « A et B » (liste complète) ; devant un verbe, « avec quelqu’un ».',
+        pattern: ['A <b>と</b> B', 'A <b>と</b> + verbe'],
+        examples: [
+          ['パンと{卵|たまご}を{食|た}べました。', 'J’ai mangé du pain et des œufs.'],
+          ['{友達|ともだち}と{映画|えいが}を{見|み}ました。', 'J’ai regardé un film avec un ami.'],
+          ['{誰|だれ}と{行|い}きますか。', 'Avec qui tu y vas ?'],
+        ],
+        note: 'と relie des noms, jamais deux phrases ni deux adjectifs.',
+        check: ['{妹|いもうと}＿{買|か}い{物|もの}に{行|い}きます。', ['と', 'を', 'の', 'で'], 'Je vais faire les courses avec ma petite sœur.'],
+      },
+    ],
+    phrases: [
+      ['{私|わたし} は {学生|がくせい} です。', 'Je suis étudiant.'],
+      ['{部屋|へや} に {猫|ねこ} が います。', 'Il y a un chat dans la chambre.'],
+      ['{誰|だれ} が {来|き}ましたか。', 'Qui est venu ?'],
+      ['{私|わたし} は {寿司|すし} が {好|す}きです。', 'J’aime les sushis.'],
+      ['{毎朝|まいあさ} コーヒー を {飲|の}みます。', 'Je bois du café tous les matins.'],
+      ['{七時|しちじ} に {起|お}きます。', 'Je me lève à 7 h.'],
+      ['{来週|らいしゅう} {東京|とうきょう} に {行|い}きます。', 'La semaine prochaine, je vais à Tokyo.'],
+      ['{図書館|としょかん} で {勉強|べんきょう} します。', 'J’étudie à la bibliothèque.'],
+      ['{電車|でんしゃ} で {会社|かいしゃ} に {行|い}きます。', 'Je vais au bureau en train.'],
+      ['これ は {私|わたし} の {傘|かさ} です。', 'C’est mon parapluie.'],
+      ['{日本語|にほんご} の {先生|せんせい} は {田中|たなか}さん です。', 'Le professeur de japonais, c’est M. Tanaka.'],
+      ['{友達|ともだち} と {公園|こうえん} で {話|はな}しました。', 'J’ai discuté avec un ami au parc.'],
+      ['パン と {卵|たまご} を {買|か}いました。', 'J’ai acheté du pain et des œufs.'],
+      ['{母|はは} に {電話|でんわ} します。', 'J’appelle ma mère.'],
+    ],
+    fill: [
+      ['{私|わたし}＿{名前|なまえ}はトマです。', ['の', 'は', 'が', 'と'], 'Mon nom est Thomas.'],
+      ['{家|いえ}＿{晩|ばん}ご{飯|はん}を{食|た}べます。', ['で', 'に', 'を', 'が'], 'Je dîne à la maison.'],
+      ['{駅|えき}の{前|まえ}＿{銀行|ぎんこう}があります。', ['に', 'で', 'を', 'と'], 'Il y a une banque devant la gare.'],
+      ['{何|なに}＿{飲|の}みますか。', ['を', 'が', 'に', 'で'], 'Qu’est-ce que tu bois ?'],
+      ['{誰|だれ}＿{電話|でんわ}しましたか。', ['に', 'を', 'で', 'の'], 'Qui as-tu appelé ?'],
+      ['{日本語|にほんご}＿{分|わ}かりますか。', ['が', 'を', 'で', 'に'], 'Tu comprends le japonais ?'],
+    ],
+    talk: {
+      persona: 'けん, 25 ans, un ami',
+      scenario: 'Un ami te pose des questions sur ta journée type : où, quand, avec qui, ce que tu fais.',
+      focus: 'particules simples : は (thème), が (sujet, あります/います, 好き), を (objet), に (heure, destination, lieu d’existence), で (lieu d’action, moyen), の (possession), と (et, avec)',
+      goals: [['ni', 'Une heure avec に'], ['de', 'Un lieu d’action avec で'], ['wo', 'Un objet avec を'], ['to', 'Quelqu’un avec と'], ['no', 'Une possession avec の']],
+    },
+  },
+
+  /* =================================================================== */
+  {
     id: 'negation',
     kind: 'grammar',
     title: 'La forme négative',
