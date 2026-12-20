@@ -827,9 +827,10 @@ const SCHEMA = {
     fr: { type: 'STRING' },
     correction: { type: 'STRING' },
     explication: { type: 'STRING' },
+    erreurs: { type: 'ARRAY', items: { type: 'STRING' } },
     covered: { type: 'ARRAY', items: { type: 'STRING' } },
   },
-  required: ['reply', 'fr', 'correction', 'explication', 'covered'],
+  required: ['reply', 'fr', 'correction', 'explication', 'erreurs', 'covered'],
 };
 
 function systemPrompt(u) {
@@ -853,6 +854,7 @@ Autres champs :
 - "fr" : traduction française naturelle de ta réplique.
 - "correction" : si le dernier message de l'apprenant contient une erreur (particule, conjugaison, vocabulaire, tournure peu naturelle), la phrase corrigée en japonais, au même format {漢字|よみ}. Sinon chaîne vide. Ignore la ponctuation, les espaces et l'absence de kanji (écrire en kana est correct).
 - "explication" : si correction, une explication très courte en français (une phrase). Sinon chaîne vide.
+- "erreurs" : si correction, la liste des fragments fautifs du dernier message de l'apprenant, recopiés EXACTEMENT tels qu'il les a écrits (même caractères, sans les corriger), les plus courts possibles (ex. la particule erronée, le verbe mal conjugué). Si un mot manque, donne le mot juste avant l'endroit où il manque. Sinon liste vide.
 - "covered" : liste cumulative des ids d'objectifs que l'apprenant a accomplis en japonais depuis le début de la conversation (même avec de petites fautes).
 - Quand tous les objectifs sont couverts, conclus la conversation chaleureusement en une phrase.`;
 }
@@ -875,6 +877,25 @@ async function gemini(u, contents) {
 }
 
 /* ================= conversation ================= */
+
+// Souligne dans le message de l'apprenant les fragments signalés comme fautifs.
+function markErrors(text, frags = []) {
+  const ranges = [];
+  for (const f of frags) {
+    const frag = (f || '').trim();
+    if (!frag) continue;
+    let i = text.indexOf(frag);
+    while (i !== -1 && ranges.some(([a, b]) => i < b && i + frag.length > a)) i = text.indexOf(frag, i + 1);
+    if (i !== -1) ranges.push([i, i + frag.length]);
+  }
+  ranges.sort((a, b) => a[0] - b[0]);
+  let out = '', pos = 0;
+  for (const [a, b] of ranges) {
+    out += esc(text.slice(pos, a)) + `<span class="bad">${esc(text.slice(a, b))}</span>`;
+    pos = b;
+  }
+  return out + esc(text.slice(pos));
+}
 
 function talkView(pane, u) {
   if (!settings.key) return keyForm(pane, u);
@@ -900,7 +921,7 @@ function talkView(pane, u) {
     $$('.goal', pane).forEach(g => g.classList.toggle('done', chat.covered.has(g.dataset.g)));
     msgsEl.innerHTML = chat.msgs.map(m => m.role === 'ai'
       ? `<div class="msg ai"><div class="row"><div class="bubble jp">${rb(m.reply)}</div><button class="play" data-say="${attr(m.reply)}" aria-label="Écouter">${playIcons()}</button></div><p class="tr">${esc(m.fr)}</p></div>`
-      : `<div class="msg me"><div class="bubble">${esc(m.text)}</div>${m.correction ? `<div class="fix"><p class="jp">${rb(m.correction)}</p><p class="why">${esc(m.explication || '')}</p></div>` : ''}</div>`
+      : `<div class="msg me${m.checked ? (m.correction ? ' bad' : ' good') : ''}"><div class="bubble">${m.correction ? markErrors(m.text, m.erreurs) : esc(m.text)}</div>${m.correction ? `<div class="fix"><p class="jp">${rb(m.correction)}</p><p class="why">${esc(m.explication || '')}</p></div>` : ''}</div>`
     ).join('')
       + (chat.busy ? '<div class="msg ai"><div class="bubble typing"><span>・</span><span>・</span><span>・</span></div></div>' : '')
       + (chat.error ? `<p class="err">${esc(chat.error)}<button class="retry">Réessayer</button></p>` : '');
@@ -921,6 +942,7 @@ function talkView(pane, u) {
         last.checked = true;
         last.correction = res.correction?.trim() || '';
         last.explication = res.explication?.trim() || '';
+        last.erreurs = last.correction && Array.isArray(res.erreurs) ? res.erreurs : [];
       }
       chat.msgs.push({ role: 'ai', reply: res.reply, fr: res.fr });
       chat.contents.push({ role: 'model', parts: [{ text: JSON.stringify(res) }] });
