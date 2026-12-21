@@ -358,6 +358,15 @@ ruby.target { border: 0; }
 .fix p { margin: 2px 0; }
 .fix .jp { font-size: 17px; color: var(--ok); }
 .fix .why { color: var(--muted); }
+.msg.hint { align-self: flex-end; text-align: right; }
+.hint .label { font-size: 13px; color: var(--muted); margin: 0 0 4px; }
+.hint .row { display: flex; align-items: flex-start; gap: 4px; justify-content: flex-end; }
+.hint .row .play { margin-top: 10px; }
+.hint .bubble { border: 1.5px dashed var(--muted); border-top-right-radius: 6px; }
+.hint .hfr { font-size: 14px; color: var(--muted); margin: 4px 16px 0 0; }
+.hint .why { font-size: 13px; color: var(--muted); margin: 2px 16px 0 0; font-style: italic; }
+.hint .use { margin-top: 6px; font-size: 14px; text-decoration: underline; color: var(--fg); }
+.composer .help:disabled { opacity: .35; cursor: default; background: none; }
 .typing { color: var(--muted); letter-spacing: 3px; }
 .typing span { animation: blink 1.2s infinite; }
 .typing span:nth-child(2) { animation-delay: .2s; }
