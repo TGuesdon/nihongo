@@ -82,6 +82,7 @@ const ICON = {
   send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
   mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
   reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+  help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.3-2.5 3.9"/><path d="M12 17.2h.01"/></svg>',
   pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></svg>',
 };
 const playIcons = () => `<span class="i-play">${ICON.play}</span><span class="i-pause">${ICON.pause}</span>`;
@@ -876,6 +877,54 @@ async function gemini(u, contents) {
   return JSON.parse(text);
 }
 
+const HINT_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    answer: { type: 'STRING' },
+    fr: { type: 'STRING' },
+    tip: { type: 'STRING' },
+  },
+  required: ['answer', 'fr', 'tip'],
+};
+
+// Propose à l'apprenant bloqué ce qu'il aurait pu répondre. N'entre pas dans l'historique de la conversation.
+async function geminiHint(u, msgs, covered) {
+  const t = u.talk;
+  const model = await ensureModel();
+  const transcript = msgs
+    .filter(m => m.role === 'ai' || m.role === 'me')
+    .map(m => (m.role === 'ai' ? `${t.persona} : ${m.reply}` : `Apprenant : ${m.text}`))
+    .join('\n');
+  const todo = t.goals.filter(([id]) => !covered.has(id));
+  const sys = `Tu aides un apprenant francophone débutant en japonais (niveau JLPT N5, un peu de N4) bloqué dans une conversation. Il ne sait pas quoi répondre au dernier message de son interlocuteur.
+
+Situation : ${t.scenario}
+Interlocuteur : ${t.persona}
+Thème de la leçon : ${t.focus}
+Objectifs pas encore atteints : ${todo.length ? todo.map(([, l]) => l).join(' ; ') : 'tous atteints'}
+
+Donne la réponse que l'apprenant aurait pu faire :
+- "answer" : une réponse naturelle, courte (1 ou 2 phrases), en japonais simple forme です/ます, qui répond au dernier message et, si possible, fait avancer un objectif pas encore atteint. Vocabulaire et grammaire N5/N4 liés au thème. Kanji annotés au format {漢字|よみ} (ex. {私|わたし}は{学生|がくせい}です。), seuls les kanji entre accolades. Jamais de romaji.
+- "fr" : traduction française de cette réponse.
+- "tip" : une phrase courte en français qui explique la structure clé utilisée (particule, conjugaison, tournure).`;
+  const r = await fetch(`${API}/models/${model}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': settings.key },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: sys }] },
+      contents: [{ role: 'user', parts: [{ text: `Conversation jusqu'ici :\n${transcript}\n\nQue pourrais-je répondre ?` }] }],
+      generationConfig: { responseMimeType: 'application/json', responseSchema: HINT_SCHEMA, temperature: 0.7 },
+    }),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error?.message || `Erreur ${r.status}`);
+  const text = (d.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+  return JSON.parse(text);
+}
+
+// {漢字|よみ} → 漢字 : texte brut à placer dans le champ de saisie.
+const plainJa = s => String(s).replace(/\{([^|}]*)\|[^}]*\}/g, '$1');
+
 /* ================= conversation ================= */
 
 // Souligne dans le message de l'apprenant les fragments signalés comme fautifs.
@@ -909,6 +958,7 @@ function talkView(pane, u) {
     <div class="msgs"></div>
     <form class="composer">
       <input name="m" autocomplete="off" placeholder="日本語で…" lang="ja">
+      <button type="button" class="icon help" aria-label="Je ne sais pas" title="Je ne sais pas quoi répondre">${ICON.help}</button>
       ${('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) ? `<button type="button" class="icon mic" aria-label="Dicter">${ICON.mic}</button>` : ''}
       <button class="icon send" aria-label="Envoyer">${ICON.send}</button>
     </form>`;
@@ -916,10 +966,14 @@ function talkView(pane, u) {
   const msgsEl = $('.msgs', pane);
   const form = $('.composer', pane);
   const input = form.m;
+  const helpBtn = $('.help', form);
+  helpBtn.onclick = hint;
 
   const render = () => {
     $$('.goal', pane).forEach(g => g.classList.toggle('done', chat.covered.has(g.dataset.g)));
-    msgsEl.innerHTML = chat.msgs.map(m => m.role === 'ai'
+    msgsEl.innerHTML = chat.msgs.map((m, i) => m.role === 'hint'
+      ? `<div class="msg hint"><p class="label">Tu aurais pu répondre :</p><div class="row"><button class="play" data-say="${attr(plainJa(m.answer))}" aria-label="Écouter">${playIcons()}</button><div class="bubble jp">${rb(m.answer)}</div></div><p class="hfr">${esc(m.fr)}</p>${m.tip ? `<p class="why">${esc(m.tip)}</p>` : ''}${i === chat.msgs.length - 1 ? `<button class="use" data-use="${attr(plainJa(m.answer))}">Reprendre cette réponse</button>` : ''}</div>`
+      : m.role === 'ai'
       ? `<div class="msg ai"><div class="row"><div class="bubble jp">${rb(m.reply)}</div><button class="play" data-say="${attr(m.reply)}" aria-label="Écouter">${playIcons()}</button></div><p class="tr">${esc(m.fr)}</p></div>`
       : `<div class="msg me${m.checked ? (m.correction ? ' bad' : ' good') : ''}"><div class="bubble">${m.correction ? markErrors(m.text, m.erreurs) : esc(m.text)}</div>${m.correction ? `<div class="fix"><p class="jp">${rb(m.correction)}</p><p class="why">${esc(m.explication || '')}</p></div>` : ''}</div>`
     ).join('')
@@ -927,13 +981,32 @@ function talkView(pane, u) {
       + (chat.error ? `<p class="err">${esc(chat.error)}<button class="retry">Réessayer</button></p>` : '');
     $$('.tr', msgsEl).forEach(el => (el.onclick = () => el.classList.toggle('on')));
     const retry = $('.retry', msgsEl);
-    if (retry) retry.onclick = call;
+    if (retry) retry.onclick = chat.retry || call;
+    $$('.use', msgsEl).forEach(b => (b.onclick = () => { input.value = b.dataset.use; input.focus(); }));
+    helpBtn.disabled = chat.busy || !chat.msgs.length || chat.msgs[chat.msgs.length - 1].role !== 'ai';
     window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
   };
+
+  async function hint() {
+    if (helpBtn.disabled) return;
+    chat.busy = true;
+    chat.error = null;
+    chat.retry = hint;
+    render();
+    try {
+      const res = await geminiHint(u, chat.msgs, chat.covered);
+      chat.msgs.push({ role: 'hint', answer: res.answer, fr: res.fr, tip: res.tip?.trim() || '' });
+    } catch (e) {
+      chat.error = e.message;
+    }
+    chat.busy = false;
+    if (pane.isConnected) render();
+  }
 
   async function call() {
     chat.busy = true;
     chat.error = null;
+    chat.retry = call;
     render();
     try {
       const res = await gemini(u, chat.contents);
