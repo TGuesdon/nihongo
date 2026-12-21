@@ -280,6 +280,11 @@ ruby.target { border: 0; }
 }
 .tile:hover { border-color: var(--muted); }
 .tile.used { visibility: hidden; }
+.tile-line .tile.trap { border-color: var(--ko); color: var(--ko); text-decoration: line-through; }
+.tile-bank .tile.avoided { opacity: .45; text-decoration: line-through; cursor: default; }
+.tile-hint { color: var(--muted); font-size: 13px; text-align: center; margin-top: 14px; }
+.tile-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
+.tile-actions .btn:disabled { opacity: .35; cursor: default; }
 
 .after {
   margin-top: 28px;
